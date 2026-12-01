@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SN7 — Διαχείριση Βαρδιών & WhatsApp</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background-color: #0b0f19; color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .card { background-color: #131a2a; border: 1px solid #1e293b; }
+    .input-dark { background-color: #0b0f19; border: 1px solid #334155; color: #f8fafc; }
+    .input-dark:focus { outline: none; border-color: #10b981; }
+  </style>
+</head>
+<body class="pb-24">
+  <!-- HEADER -->
+  <header class="sticky top-0 z-30 bg-[#0b0f19]/95 backdrop-blur border-b border-slate-800 px-3 py-3">
+    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-black text-slate-950 text-base shrink-0 shadow-lg shadow-emerald-500/20">
+          SN7
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="font-bold text-sm text-white truncate">Πίνακας Ελέγχου</h1>
+            <span id="connBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-medium shrink-0">Μη συνδεδεμένο</span>
+          </div>
+          <p id="todayDate" class="text-[11px] text-slate-400 truncate"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="openNotifications()" class="relative p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-amber-400" title="Ειδοποιήσεις">
+          🔔
+          <span id="notifDot" class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500"></span>
+        </button>
+        <button onclick="toggleSound()" id="soundBtn" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-emerald-400" title="Ήχος">
+          🔊
+        </button>
+        <button onclick="openTherapistModal(true)" class="px-2.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20">
+          ⚡ Μπήκε Τώρα
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-lg mx-auto px-3 pt-4 space-y-4">
+    <!-- WHATSAPP CONNECTION BOX -->
+    <section class="card rounded-2xl p-3.5 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold text-emerald-400 flex items-center gap-1.5">📱 Αριθμός Εφαρμογής & WhatsApp</span>
+        <span id="waStatusText" class="text-[11px] text-slate-400">Εισάγετε αριθμό (π.χ. 3069XXXXXXXX)</span>
+      </div>
+      <div class="flex gap-2">
+        <input id="waNumberInput" type="tel" placeholder="3069XXXXXXXX" class="input-dark flex-1 rounded-xl px-3 py-2.5 text-sm font-mono" />
+        <button id="waConnectBtn" onclick="toggleWhatsAppConnect()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shrink-0">
+          Σύνδεση
+        </button>
+      </div>
+    </section>
+
+    <!-- KPI CARDS -->
+    <section class="grid grid-cols-2 gap-2.5">
+      <div class="card rounded-2xl p-3.5 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] text-slate-400">Ραντεβού Σήμερα</p>
+          <p id="kpiAppointments" class="text-2xl font-black text-emerald-400 mt-0.5">0</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center text-lg">📅</div>
+      </div>
+
+      <div class="card rounded-2xl p-3.5 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] text-slate-400">Σύνολο Χρημάτων</p>
+          <p id="kpiMoney" class="text-2xl font-black text-amber-400 mt-0.5">0€</p>
+          <p id="kpiMoneySub" class="text-[10px] text-slate-400">Μασάζ: 0€ • Μεταφ: 0€</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-amber-500/15 flex items-center justify-center text-lg">💶</div>
+      </div>
+
+      <div class="card rounded-2xl p-3.5 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] text-slate-400">Ενεργές Σήμερα</p>
+          <p id="kpiActive" class="text-2xl font-black text-sky-400 mt-0.5">0/0</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-sky-500/15 flex items-center justify-center text-lg">👩‍⚕️</div>
+      </div>
+
+      <div onclick="openNotifications()" class="card rounded-2xl p-3.5 flex items-center justify-between cursor-pointer hover:border-purple-500/40">
+        <div>
+          <p class="text-[11px] text-slate-400">Ειδοποιήσεις</p>
+          <p id="kpiNotifs" class="text-2xl font-black text-purple-400 mt-0.5">0</p>
+          <p class="text-[10px] text-slate-400">Πατήστε για ιστορικό</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-purple-500/15 flex items-center justify-center text-lg">🔔</div>
+      </div>
+    </section>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="card rounded-2xl p-1.5 grid grid-cols-2 gap-1.5">
+      <button onclick="switchTab('therapists')" id="tab-therapists" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950">
+        👥 Θεραπεύτριες
+      </button>
+      <button onclick="switchTab('appointments')" id="tab-appointments" class="py-2.5 px-3 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800">
+        📅 Ραντεβού (<span id="tabAptCount">0</span>)
+      </button>
+      <button onclick="switchTab('services')" id="tab-services" class="py-2.5 px-3 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800">
+        💆‍♀️ Μασάζ & Τιμές
+      </button>
+      <button onclick="switchTab('areas')" id="tab-areas" class="py-2.5 px-3 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800">
+        🚗 Περιοχές & Μεταφ.
+      </button>
+    </nav>
+
+    <!-- TAB 1: THERAPISTS -->
+    <section id="view-therapists" class="space-y-3">
+      <div class="card rounded-2xl p-4 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-bold text-white">Πρωινό Πρόγραμμα & Βάρδιες</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Προσθέστε θεραπεύτριες, φωτογραφίες & ώρες.</p>
+        </div>
+        <button onclick="openTherapistModal(false)" class="px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shrink-0">
+          + Προσθήκη
+        </button>
+      </div>
+
+      <div id="therapistsList" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 2: APPOINTMENTS -->
+    <section id="view-appointments" class="hidden space-y-3">
+      <div class="card rounded-2xl p-4">
+        <h2 class="text-sm font-bold text-white">Κλεισμένα Ραντεβού Ημέρας</h2>
+        <p class="text-xs text-slate-400 mt-0.5">Όλα τα ραντεβού από το WhatsApp εμφανίζονται εδώ.</p>
+      </div>
+      <div id="appointmentsList" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 3: SERVICES -->
+    <section id="view-services" class="hidden space-y-3">
+      <div class="card rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-bold text-white">Προσθήκη Είδους Μασάζ</h2>
+        <div class="grid grid-cols-3 gap-2">
+          <input id="srvName" type="text" placeholder="Όνομα μασάζ" class="input-dark col-span-3 rounded-xl px-3 py-2 text-xs" />
+          <input id="srvDuration" type="number" placeholder="Λεπτά (60)" class="input-dark rounded-xl px-3 py-2 text-xs" />
+          <input id="srvPrice" type="number" placeholder="Τιμή €" class="input-dark rounded-xl px-3 py-2 text-xs" />
+          <button onclick="addService()" class="rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs py-2">+ Προσθήκη</button>
+        </div>
+      </div>
+      <div id="servicesList" class="space-y-2"></div>
+    </section>
+
+    <!-- TAB 4: AREAS -->
+    <section id="view-areas" class="hidden space-y-3">
+      <div class="card rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-bold text-white">Προσθήκη Περιοχής & Μεταφορικών</h2>
+        <div class="grid grid-cols-3 gap-2">
+          <input id="areaName" type="text" placeholder="Περιοχή (π.χ. Γλυφάδα)" class="input-dark col-span-2 rounded-xl px-3 py-2 text-xs" />
+          <input id="areaFee" type="number" placeholder="Μεταφ. €" class="input-dark rounded-xl px-3 py-2 text-xs" />
+          <button onclick="addArea()" class="col-span-3 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs py-2.5">+ Αποθήκευση Περιοχής</button>
+        </div>
+      </div>
+      <div id="areasList" class="space-y-2"></div>
+    </section>
+  </main>
+
+  <!-- MODAL: ADD THERAPIST -->
+  <div id="therapistModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+    <div class="card w-full max-w-md rounded-2xl p-4 space-y-3 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="modalTitle" class="font-bold text-base text-white">Νέα Θεραπεύτρια</h3>
+        <button onclick="closeTherapistModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+
+      <div class="space-y-2.5">
+        <div>
+          <label class="text-xs text-slate-400">Όνομα Θεραπεύτριας</label>
+          <input id="tName" type="text" placeholder="π.χ. Ελένη" class="input-dark w-full rounded-xl px-3 py-2.5 text-sm mt-1" />
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-400">Φωτογραφία (Από κινητό ή Link)</label>
+          <input id="tPhotoFile" type="file" accept="image/*" onchange="handlePhotoUpload(event)" class="block w-full text-xs text-slate-300 mt-1 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-500 file:text-slate-950" />
+          <input id="tPhotoUrl" type="text" placeholder="Ή επικολλήστε link φωτογραφίας..." class="input-dark w-full rounded-xl px-3 py-2 text-xs mt-2" />
+          <p id="uploadStatus" class="text-[11px] text-emerald-400 mt-1 hidden">Ανέβασμα φωτογραφίας...</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs text-slate-400">Έναρξη Βάρδιας</label>
+            <input id="tStart" type="time" value="10:00" class="input-dark w-full rounded-xl px-3 py-2 text-sm mt-1" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-400">Λήξη Βάρδιας</label>
+            <input id="tEnd" type="time" value="22:00" class="input-dark w-full rounded-xl px-3 py-2 text-sm mt-1" />
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs text-slate-400">Είδη Μασάζ που κάνει</label>
+          <div id="tServicesCheckboxes" class="flex flex-wrap gap-1.5 mt-1.5"></div>
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeTherapistModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Ακύρωση</button>
+        <button onclick="saveTherapist()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold">Αποθήκευση</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NOTIFICATIONS -->
+  <div id="notifModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+    <div class="card w-full max-w-md rounded-2xl p-4 space-y-3 max-h-[80vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base text-white">🔔 Ειδοποιήσεις Κλεισίματος</h3>
+        <button onclick="document.getElementById('notifModal').classList.add('hidden')" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <div id="notifList" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <script>
+    let state = {
+      whatsappNumber: '',
+      whatsappConnected: false,
+      therapists: [],
+      services: [
+        { id: 's1', name: 'Χαλαρωτικό Μασάζ', duration: 60, price: 60 },
+        { id: 's2', name: 'Deep Tissue Μασάζ', duration: 60, price: 75 },
+        { id: 's3', name: 'Αρωματοθεραπεία', duration: 90, price: 95 }
+      ],
+      areas: [
+        { id: 'a1', name: 'Κέντρο Αθήνας', fee: 0 },
+        { id: 'a2', name: 'Νότια Προάστια (Γλυφάδα/Βούλα)', fee: 10 },
+        { id: 'a3', name: 'Βόρεια Προάστια (Κηφισιά/Μαρούσι)', fee: 10 }
+      ],
+      appointments: [],
+      notifications: []
+    };
+
+    let soundEnabled = true;
+    let lastAptCount = 0;
+
+    document.getElementById('todayDate').textContent = new Date().toLocaleDateString('el-GR', {
+      weekday: 'long', day: 'numeric', month: 'long'
+    });
+
+    async function loadState() {
+      try {
+        const res = await fetch('/api/state');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.appointments && data.appointments.length > lastAptCount && lastAptCount !== 0) {
+            playChime();
+          }
+          lastAptCount = (data.appointments || []).length;
+          state = { ...state, ...data };
+          renderAll();
+          return;
+        }
+      } catch (e) {}
+      const local = localStorage.getItem('sn7_state');
+      if (local) state = JSON.parse(local);
+      renderAll();
+    }
+
+    async function syncState() {
+      localStorage.setItem('sn7_state', JSON.stringify(state));
+      renderAll();
+      try {
+        await fetch('/api/state', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state)
+        });
+      } catch (e) {}
+    }
+
+    function playChime() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.25);
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundBtn').textContent = soundEnabled ? '🔊' : '🔇';
+    }
+
+    function toggleWhatsAppConnect() {
+      const input = document.getElementById('waNumberInput').value.trim();
+      if (!state.whatsappConnected) {
+        if (!input) return alert('Πληκτρολογήστε τον αριθμό WhatsApp (π.χ. 3069XXXXXXXX)');
+        state.whatsappNumber = input.replace(/[^0-9]/g, '');
+        state.whatsappConnected = true;
+      } else {
+        state.whatsappConnected = false;
+      }
+      syncState();
+    }
+
+    function switchTab(tab) {
+      ['therapists', 'appointments', 'services', 'areas'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        if (t === tab) {
+          btn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950';
+        } else {
+          btn.className = 'py-2.5 px-3 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800';
+        }
+      });
+    }
+
+    function openTherapistModal(isLiveNow) {
+      document.getElementById('modalTitle').textContent = isLiveNow ? '⚡ Μπήκε Τώρα στη Βάρδια' : 'Νέα Θεραπεύτρια';
+      document.getElementById('tName').value = '';
+      document.getElementById('tPhotoUrl').value = '';
+      document.getElementById('tPhotoFile').value = '';
+      if (isLiveNow) {
+        const now = new Date();
+        document.getElementById('tStart').value = String(now.getHours()).padStart(2, '0') + ':00';
+      } else {
+        document.getElementById('tStart').value = '10:00';
+      }
+      document.getElementById('tEnd').value = '22:00';
+
+      const box = document.getElementById('tServicesCheckboxes');
+      box.innerHTML = state.services.map(s => `
+        <label class="flex items-center gap-1.5 bg-slate-800 px-2.5 py-1.5 rounded-lg text-xs cursor-pointer">
+          <input type="checkbox" value="${s.name}" checked class="accent-emerald-500" />
+          <span>${s.name}</span>
+        </label>
+      `).join('');
+
+      document.getElementById('therapistModal').classList.remove('hidden');
+    }
+
+    function closeTherapistModal() {
+      document.getElementById('therapistModal').classList.add('hidden');
+    }
+
+    async function handlePhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const status = document.getElementById('uploadStatus');
+      status.classList.remove('hidden');
+      status.textContent = 'Ανέβασμα φωτογραφίας στον server...';
+
+      const formData = new FormData();
+      formData.append('photo', file);
+
+      try {
+        const res = await fetch('/api/upload-photo', { method: 'POST', body: formData });
+        if (res.ok) {
+          const data = await res.json();
+          document.getElementById('tPhotoUrl').value = data.url;
+          status.textContent = '✅ Η φωτογραφία ανέβηκε!';
+          return;
+        }
+      } catch (e) {}
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById('tPhotoUrl').value = reader.result;
+        status.textContent = '✅ Φωτογραφία έτοιμη';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveTherapist() {
+      const name = document.getElementById('tName').value.trim();
+      if (!name) return alert('Βάλτε όνομα θεραπεύτριας');
+      const photo = document.getElementById('tPhotoUrl').value.trim();
+      const shiftStart = document.getElementById('tStart').value;
+      const shiftEnd = document.getElementById('tEnd').value;
+      const specialties = Array.from(document.querySelectorAll('#tServicesCheckboxes input:checked')).map(i => i.value);
+
+      state.therapists.push({
+        id: 't_' + Date.now(),
+        name,
+        photo,
+        shiftStart,
+        shiftEnd,
+        specialties,
+        active: true
+      });
+      closeTherapistModal();
+      syncState();
+    }
+
+    function toggleTherapistActive(id) {
+      const t = state.therapists.find(x => x.id === id);
+      if (t) t.active = !t.active;
+      syncState();
+    }
+
+    function removeTherapist(id) {
+      state.therapists = state.therapists.filter(x => x.id !== id);
+      syncState();
+    }
+
+    function addService() {
+      const name = document.getElementById('srvName').value.trim();
+      const duration = Number(document.getElementById('srvDuration').value) || 60;
+      const price = Number(document.getElementById('srvPrice').value) || 0;
+      if (!name) return;
+      state.services.push({ id: 's_' + Date.now(), name, duration, price });
+      document.getElementById('srvName').value = '';
+      document.getElementById('srvDuration').value = '';
+      document.getElementById('srvPrice').value = '';
+      syncState();
+    }
+
+    function removeService(id) {
+      state.services = state.services.filter(s => s.id !== id);
+      syncState();
+    }
+
+    function addArea() {
+      const name = document.getElementById('areaName').value.trim();
+      const fee = Number(document.getElementById('areaFee').value) || 0;
+      if (!name) return;
+      state.areas.push({ id: 'a_' + Date.now(), name, fee });
+      document.getElementById('areaName').value = '';
+      document.getElementById('areaFee').value = '';
+      syncState();
+    }
+
+    function removeArea(id) {
+      state.areas = state.areas.filter(a => a.id !== id);
+      syncState();
+    }
+
+    function openNotifications() {
+      const list = document.getElementById('notifList');
+      if (!state.notifications.length) {
+        list.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Δεν υπάρχουν ειδοποιήσεις ακόμα.</p>';
+      } else {
+        list.innerHTML = state.notifications.map(n => `
+          <div class="bg-slate-800/70 rounded-xl p-3 text-xs flex justify-between items-start gap-2">
+            <span class="text-slate-200">${n.text}</span>
+            <span class="text-[10px] text-slate-400 shrink-0">${n.time}</span>
+          </div>
+        `).join('');
+      }
+      document.getElementById('notifModal').classList.remove('hidden');
+    }
+
+    function renderAll() {
+      const waInput = document.getElementById('waNumberInput');
+      const waBtn = document.getElementById('waConnectBtn');
+      const waStatus = document.getElementById('waStatusText');
+      const badge = document.getElementById('connBadge');
+
+      if (state.whatsappNumber && !waInput.value) waInput.value = state.whatsappNumber;
+
+      if (state.whatsappConnected) {
+        badge.textContent = 'Συνδεδεμένο';
+        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-medium shrink-0';
+        waBtn.textContent = 'Αποσύνδεση';
+        waBtn.className = 'px-4 py-2.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold text-xs shrink-0';
+        waStatus.textContent = `Ενεργό WhatsApp: +${state.whatsappNumber}`;
+        waStatus.className = 'text-[11px] text-emerald-400 font-medium';
+      } else {
+        badge.textContent = 'Μη συνδεδεμένο';
+        badge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-medium shrink-0';
+        waBtn.textContent = 'Σύνδεση';
+        waBtn.className = 'px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shrink-0';
+        waStatus.textContent = 'Εισάγετε αριθμό (π.χ. 3069XXXXXXXX)';
+        waStatus.className = 'text-[11px] text-slate-400';
+      }
+
+      const apts = state.appointments || [];
+      const totalService = apts.reduce((s, a) => s + (Number(a.servicePrice) || 0), 0);
+      const totalTransfer = apts.reduce((s, a) => s + (Number(a.transferFee) || 0), 0);
+      const totalMoney = totalService + totalTransfer;
+      const activeCount = state.therapists.filter(t => t.active).length;
+
+      document.getElementById('kpiAppointments').textContent = apts.length;
+      document.getElementById('tabAptCount').textContent = apts.length;
+      document.getElementById('kpiMoney').textContent = totalMoney + '€';
+      document.getElementById('kpiMoneySub').textContent = `Μασάζ: ${totalService}€ • Μεταφ: ${totalTransfer}€`;
+      document.getElementById('kpiActive').textContent = `${activeCount}/${state.therapists.length}`;
+      document.getElementById('kpiNotifs').textContent = (state.notifications || []).length;
+      document.getElementById('notifDot').classList.toggle('hidden', !(state.notifications || []).length);
+
+      const tList = document.getElementById('therapistsList');
+      if (!state.therapists.length) {
+        tList.innerHTML = `
+          <div class="card rounded-2xl p-8 text-center space-y-2">
+            <p class="text-2xl">👩‍⚕️</p>
+            <p class="text-sm font-bold text-white">Καμία θεραπεύτρια ακόμα</p>
+            <p class="text-xs text-slate-400">Πατήστε «+ Προσθήκη» για να περάσετε τις θεραπεύτριες και τις φωτογραφίες τους.</p>
+          </div>`;
+      } else {
+        tList.innerHTML = state.therapists.map(t => {
+          const bookedTimes = apts.filter(a => a.therapistId === t.id).map(a => a.time);
+          return `
+            <div class="card rounded-2xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <img src="${t.photo || 'https://placehold.co/80x80/1e293b/94a3b8?text=SN7'}" class="w-12 h-12 rounded-xl object-cover bg-slate-800 shrink-0" />
+                  <div class="min-w-0">
+                    <h3 class="font-bold text-sm text-white truncate">${t.name}</h3>
+                    <p class="text-xs text-slate-400">🕒 ${t.shiftStart} – ${t.shiftEnd}</p>
+                    <p class="text-[11px] text-emerald-400 truncate">${(t.specialties || []).join(', ')}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="toggleTherapistActive('${t.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${t.active ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400'}">
+                    ${t.active ? 'ON' : 'OFF'}
+                  </button>
+                  <button onclick="removeTherapist('${t.id}')" class="p-1.5 rounded-xl bg-slate-800 text-rose-400 text-xs">🗑️</button>
+                </div>
+              </div>
+              <div class="bg-slate-900/80 rounded-xl px-3 py-2 text-xs flex items-center justify-between">
+                <span class="text-slate-400">Ώρες σε ραντεβού:</span>
+                <span class="font-bold ${bookedTimes.length ? 'text-amber-400' : 'text-slate-500'}">${bookedTimes.length ? bookedTimes.join(', ') : 'Καμία (Όλες ελεύθερες)'}</span>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      const aList = document.getElementById('appointmentsList');
+      if (!apts.length) {
+        aList.innerHTML = '<div class="card rounded-2xl p-6 text-center text-xs text-slate-400">Δεν έχουν κλειστεί ραντεβού σήμερα.</div>';
+      } else {
+        aList.innerHTML = apts.map(a => `
+          <div class="card rounded-2xl p-3.5 space-y-1.5 text-xs">
+            <div class="flex justify-between font-bold text-sm text-white">
+              <span>👩‍⚕️ ${a.therapistName} • 🕒 ${a.time}</span>
+              <span class="text-amber-400">${a.totalPrice}€</span>
+            </div>
+            <p class="text-slate-300">💆‍♀️ ${a.serviceName} (${a.servicePrice}€ + ${a.transferFee}€ μεταφ.)</p>
+            <p class="text-slate-400">📍 ${a.area} — ${a.address}</p>
+            <p class="text-slate-400">👤 ${a.customerName} (+${a.customerPhone})</p>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('servicesList').innerHTML = state.services.map(s => `
+        <div class="card rounded-xl p-3 flex items-center justify-between text-xs">
+          <div>
+            <span class="font-bold text-white">${s.name}</span>
+            <span class="text-slate-400 ml-2">(${s.duration}')</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="font-bold text-emerald-400">${s.price}€</span>
+            <button onclick="removeService('${s.id}')" class="text-rose-400">✕</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('areasList').innerHTML = state.areas.map(a => `
+        <div class="card rounded-xl p-3 flex items-center justify-between text-xs">
+          <span class="font-bold text-white">${a.name}</span>
+          <div class="flex items-center gap-3">
+            <span class="font-bold text-amber-400">${Number(a.fee) === 0 ? 'Δωρεάν' : '+' + a.fee + '€'}</span>
+            <button onclick="removeArea('${a.id}')" class="text-rose-400">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    loadState();
+    setInterval(loadState, 8000);
+  </script>
+</body>
+</html>
